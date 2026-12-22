@@ -6,6 +6,7 @@ One row per project. Newest first.
 
 | Project | Division | Lead | Status | Link |
 |---------|----------|------|--------|------|
+| Blinded human-arm study: QRNG- vs PRNG-sampled LLM interactions | Research | @vikingdude81 (design; idea by Jachym Fibir) | Proposed | [library](library/blinded-human-arm-study-2026-12.md) |
 | qr-sampler: pluggable randomness sources for LLM token sampling | Infrastructure | | Active | [repo](https://github.com/Entropic-Science/qr-sampler) |
 
 ## Adding a proposal
