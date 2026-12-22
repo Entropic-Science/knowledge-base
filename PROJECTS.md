@@ -6,6 +6,7 @@ One row per project. Newest first.
 
 | Project | Division | Lead | Status | Link |
 |---------|----------|------|--------|------|
+| fp64-unlock: cuBLAS FP64-emulation benchmarks + validation protocol on consumer GPUs (kernel traces, 6 boards) | Research | @vikingdude81 | Proposed | [repo](https://github.com/vikingdude81/fp64-unlock) |
 | qr-sampler: pluggable randomness sources for LLM token sampling | Infrastructure | | Active | [repo](https://github.com/Entropic-Science/qr-sampler) |
 
 ## Adding a proposal
