@@ -6,10 +6,16 @@
 ## What
 
 Does the physical source of the bytes driving token sampling change how a
-human experiences an LLM conversation? Within-subject, single-blinded:
-each participant has one QRNG-arm and one PRNG-arm session (counterbalanced
-blocks of 4), rates a short fixed questionnaire, and every session's claimed
-source is audited from the sampler logs rather than trusted.
+human experiences an LLM conversation? Within-subject crossover,
+single-blinded: each participant gets exactly one QRNG-arm and one PRNG-arm
+session (orders counterbalanced across participants), rates a short fixed
+questionnaire, and nothing about the arms is taken on trust: every session
+passes an *assignment-and-record audit* (served arm vs committed schedule,
+recorded entropy source vs the scheduled arm and exact control seed), while
+*physical source verification* is a separate gate — per-request token-log
+records plus a spot-check of at least one QRNG session through the Qbert0G
+integrity battery. The two checks are distinct by design: record-consistency
+is auditable for all sessions; hardware-source proof is sampled.
 
 ## What the package contains
 
@@ -17,16 +23,21 @@ source is audited from the sampler logs rather than trusted.
   alpha .05; Wilcoxon robustness check),
 - questionnaire instrument (Likert composite + free-text surprise/awkward +
   manipulation and attention checks; no item may mention randomness),
-- `blind_assignment.py`: stdlib tool that generates the counterbalanced
-  schedule, publishes an HMAC-SHA256 commitment before recruitment, and audits
-  the served-session log afterwards (relabelling and assignment reuse are
-  caught; self-tested),
+- `blind_assignment.py`: stdlib tool that generates the crossover schedule
+  (one session per arm per participant, recorded by participant/period),
+  publishes an HMAC-SHA256 commitment before recruitment, and audits the
+  served-session log afterwards — relabelling, assignment reuse, and source
+  drift (a QRNG-labelled session reporting a PRNG source, or a PRNG session
+  on the wrong control seed) are caught; self-tested against all three
+  tamper scenarios,
 - analysis plan with integrity gates (commitment verify, served-log audit,
   entropy-lane spot check via the Qbert0G integrity battery),
 - consent flow + data-minimization contract (aggregate-only public reporting),
 - recruitment plan (community lane first; ads never name the arms),
-- chat-surface contract: one UI, two vLLM endpoints (qr-sampler entropy lane
-  on/off), arm-parity checklist (identical prompts, guardrails, decoding).
+- chat-surface contract: one UI, two vLLM endpoints sharing the full
+  qr-sampler conditioning pipeline — the control endpoint runs it in PRNG
+  control mode, so only the byte source differs — plus an arm-parity
+  checklist (identical prompts, guardrails, decoding).
 
 ## Machine-side counterpart
 
