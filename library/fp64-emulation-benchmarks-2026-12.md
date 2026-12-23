@@ -15,7 +15,7 @@ opt-in Ozaki-scheme fixed-point FP64 GEMM emulation on integer tensor cores:
     CUBLAS_EMULATE_DOUBLE_PRECISION=1
     CUBLAS_EMULATION_STRATEGY=eager
 
-## Headline results (torch.mm N×N float64, 4096³, medians, own hardware)
+## Headline results (torch.mm N×N float64, 4096³, **`randn` inputs**, medians, own hardware)
 
 | GPU (driver) | native → emulated | ratio |
 |---|---|---|
@@ -28,21 +28,38 @@ opt-in Ozaki-scheme fixed-point FP64 GEMM emulation on integer tensor cores:
 Relative difference vs native FP64 on tested inputs ~1e-15 (accuracy, not
 bit-identity; registered error contract, not a universal guarantee).
 
+**Input-distribution limitation (fleet-verified, four boards, two architecture
+families):** these ratios hold for `randn`-style inputs. Widening the input
+exponent range to 10⁻³⁰…10³⁰ removes the speedup entirely — the wide/narrow
+ratio falls to **0.90–0.99× (no win)** on all four tested boards (e.g. the
+NVIDIA A2's emulated time goes 257 ms → 2283 ms while native time is
+data-independent). Int8-limb schemes pay cost per significant limb pair, and
+the limb count grows with exponent spread. Range-normalize float64 inputs
+before expecting any gain; the study's `qrng_gram_audit.py --float-input`
+probe reproduces this.
+
 ## The non-obvious finding
 
 Kernel traces (`torch.profiler`, 20-rep confirmed passes): the **default**
 no-env-var dispatch on all five consumer boards already launches a
-fixed-point emulation family (`cutlass_80_tensorop_d884gemm_*`). The env
-vars switch to a newer, faster fused int8 family. Rule: verify the kernel
-name, not the env var; probe `cublasGetVersion` on the loaded library, not
-the wheel tag.
+fixed-point-emulation-*like* family (`cutlass_80_tensorop_d884gemm_*`). The
+env vars switch to a different, faster fused int8 family
+(`cublasLt_fused_imma_dgemm_kernel_sm80`). The kernels are closed-source:
+the internal arithmetic-strategy mapping (fixed-point vs hardware FP64) is
+**inferred from kernel names and timings**, not established by instruction-
+level evidence; the kernel-name changes themselves are directly measured.
+Rule: verify the kernel name, not the env var; probe `cublasGetVersion` on
+the loaded library, not the wheel tag.
 
 ## Negative results (registered)
 
 - `eigvalsh` p=4096: neutral everywhere at driver 621; slower on 5070 Ti.
 - Small-batch skinny batched matmul: 2–5× slower emulated.
-- JAX/XLA: env vars changed nothing on tested config (JAX native X64 already
-  ~25× faster than torch native at 4096³).
+- JAX/XLA: env vars changed nothing on tested config. Note the baseline:
+  JAX X64 native was already ~1.2× faster than torch's default path in our
+  runs (≈67 ms vs 83 ms at 4096³ on the 5090), so JAX lanes often need no
+  intervention at all — and no causal claim about JAX's dispatch mechanism
+  is made without HLO/kernel-trace evidence.
 
 ## What it unblocks
 
