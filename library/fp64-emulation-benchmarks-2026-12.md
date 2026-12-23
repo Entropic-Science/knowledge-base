@@ -55,11 +55,18 @@ the loaded library, not the wheel tag.
 
 - `eigvalsh` p=4096: neutral everywhere at driver 621; slower on 5070 Ti.
 - Small-batch skinny batched matmul: 2–5× slower emulated.
-- JAX/XLA: env vars changed nothing on tested config. Note the baseline:
-  JAX X64 native was already ~1.2× faster than torch's default path in our
-  runs (≈67 ms vs 83 ms at 4096³ on the 5090), so JAX lanes often need no
-  intervention at all — and no causal claim about JAX's dispatch mechanism
-  is made without HLO/kernel-trace evidence.
+- JAX/XLA — **resolved 2026-12-22 by the HLO probe** (`demos/jax_hlo_fp64_probe.py`,
+  `evidence/jax_probe_2026-12-22/`): with `jax[cuda13]` 0.7.2 and
+  `JAX_ENABLE_X64=1`, the 5090 goes 80.0 → 46.8 ms (1.71×) under the env
+  vars while the lowered HLO is **byte-identical** across runs — JAX
+  delegates the dot to cuBLAS, so the emulation lives entirely below the
+  trace layer and is invisible in HLO whether active or not. On an RTX
+  A2000 (X99, driver 595.112.07) the env vars are ignored outright
+  (bit-identical timings) — support is a per-board × per-cuBLAS matrix.
+  Two visibility gotchas one level up: jax ≥ 0.7 silently truncates
+  float64 to float32 unless `JAX_ENABLE_X64=1`, and earlier "changed
+  nothing" runs predate the CUDA 13 JAX wheel, so stack version is part
+  of the support matrix.
 
 ## What it unblocks
 
