@@ -63,6 +63,12 @@ the loaded library, not the wheel tag.
   trace layer and is invisible in HLO whether active or not. On an RTX
   A2000 (X99, driver 595.112.07) the env vars are ignored outright
   (bit-identical timings) — support is a per-board × per-cuBLAS matrix.
+  **2026-12-23 update** (`evidence/jax_probe_2026-12-23/`): on a rented
+  RTX PRO 6000 Blackwell (HF Space, driver 620.73.04) the same probe with
+  `jax[cuda13]` wheels gives 91.8 → 7.47 ms (**12.3×**) — biggest JAX-side
+  win to date — while the *same card same day* on `jax[cuda12]` wheels
+  (cuBLAS 12.9.1 in-image) ignored the env vars bit-for-bit. The matrix
+  axis is the cuBLAS the stack loads, not the image tag or driver.
   Two visibility gotchas one level up: jax ≥ 0.7 silently truncates
   float64 to float32 unless `JAX_ENABLE_X64=1`, and earlier "changed
   nothing" runs predate the CUDA 13 JAX wheel, so stack version is part
